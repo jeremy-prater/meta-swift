@@ -12,7 +12,6 @@ HOMEPAGE = "https://swift.org/install/"
 LICENSE = "Apache-2.0"
 
 require swift-version.inc
-require swift-source.inc
 require swift-bootstrap-paths.inc
 PV = "${SWIFT_VERSION}+git"
 
@@ -30,10 +29,14 @@ python __anonymous() {
 
 FILESEXTRAPATHS:prepend := "${THISDIR}/files:"
 
+# Only the swift repo itself is fetched here: do_swift_checkout obtains every
+# other repository via utils/update-checkout (--clone --tag SWIFT_TAG, or the
+# pinned 'repro' scheme when SWIFT_USE_CHECKOUT_CONFIG = "1").
 SRC_URI = "\
     file://yocto-native.preset.ini \
     file://0001-llbuild-include-stdint-for-uintptr_t.patch;apply=no \
-${SWIFT_SRC_URI}"
+    git://github.com/swiftlang/swift.git;protocol=https;name=swift;tag=${SWIFT_TAG};nobranch=1;destsuffix=swift; \
+"
 SRC_URI += "${@bb.utils.contains('SWIFT_USE_CHECKOUT_CONFIG', '1', 'file://checkout-config.json', '', d)}"
 
 # swift-bootstrap defaults to the swiftbuild engine from 6.4 on, and it
