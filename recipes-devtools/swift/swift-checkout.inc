@@ -12,7 +12,7 @@ do_swift_checkout() {
     git fetch
 
     if [ "${SWIFT_USE_CHECKOUT_CONFIG}" = "1" ]; then
-        CHECKOUT_CONFIG="${WORKDIR}/checkout-config.json"
+        CHECKOUT_CONFIG="${UNPACKDIR}/checkout-config.json"
         ./utils/update-checkout --clone --scheme repro --config "${CHECKOUT_CONFIG}"
         ./utils/update-checkout --scheme repro --config "${CHECKOUT_CONFIG}"
     else
