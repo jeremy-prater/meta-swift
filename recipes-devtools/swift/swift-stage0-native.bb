@@ -14,15 +14,17 @@ LICENSE = "Apache-2.0"
 # series that can be built without an existing Swift compiler. See
 # swift-bootstrap-version.inc.
 require swift-bootstrap-version.inc
-require swift-bootstrap-source.inc
 require swift-bootstrap-paths.inc
 PV = "${SWIFT_BOOTSTRAP_VERSION}+git"
 
 FILESEXTRAPATHS:prepend := "${THISDIR}/files:"
 
+# Only the swift repo itself is fetched here: do_swift_checkout obtains every
+# other repository via utils/update-checkout at the bootstrap tag.
 SRC_URI = "\
     file://yocto-stage0.preset.ini \
-${SWIFT_SRC_URI}"
+    git://github.com/swiftlang/swift.git;protocol=https;name=swift;tag=${SWIFT_BOOTSTRAP_TAG};nobranch=1;destsuffix=swift; \
+"
 
 SWIFT_PRESET_FILE = "${UNPACKDIR}/yocto-stage0.preset.ini"
 
@@ -46,6 +48,17 @@ inherit native
 
 do_configure[network] = "0"
 do_compile[network] = "0"
+
+do_swift_checkout[network] = "1"
+do_swift_checkout() {
+    cd ${S}
+    git fetch
+
+    ./utils/update-checkout --clone --tag "${SWIFT_BOOTSTRAP_TAG}"
+    ./utils/update-checkout --tag "${SWIFT_BOOTSTRAP_TAG}"
+}
+
+addtask swift_checkout after do_unpack before do_patch
 
 do_compile() {
     # build-script's toolchain discovery searches PATH for clang/clang++ and
