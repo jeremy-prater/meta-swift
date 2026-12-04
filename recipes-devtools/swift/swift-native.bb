@@ -13,9 +13,8 @@ LICENSE = "Apache-2.0"
 
 require swift-version.inc
 require swift-bootstrap-paths.inc
+require swift-checkout.inc
 PV = "${SWIFT_VERSION}+git"
-
-SWIFT_USE_CHECKOUT_CONFIG ?= "0"
 
 python __anonymous() {
     use_checkout_config = d.getVar("SWIFT_USE_CHECKOUT_CONFIG") == "1"
@@ -82,23 +81,6 @@ inherit native
 
 do_configure[network] = "0"
 do_compile[network] = "0"
-
-do_swift_checkout[network] = "1"
-do_swift_checkout() {
-    cd ${S}
-    git fetch
-
-    if [ "${SWIFT_USE_CHECKOUT_CONFIG}" = "1" ]; then
-        CHECKOUT_CONFIG="${WORKDIR}/checkout-config.json"
-        ./utils/update-checkout --clone --scheme repro --config "${CHECKOUT_CONFIG}"
-        ./utils/update-checkout --scheme repro --config "${CHECKOUT_CONFIG}"
-    else
-        ./utils/update-checkout --clone --tag "${SWIFT_TAG}"
-        ./utils/update-checkout --tag "${SWIFT_TAG}"
-    fi
-}
-
-addtask swift_checkout after do_unpack before do_patch
 
 do_configure() {
     # llbuild is unpacked as a sibling of swift/, so apply this fix directly

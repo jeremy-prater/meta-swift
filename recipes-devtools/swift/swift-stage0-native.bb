@@ -15,6 +15,8 @@ LICENSE = "Apache-2.0"
 # swift-bootstrap-version.inc.
 require swift-bootstrap-version.inc
 require swift-bootstrap-paths.inc
+require swift-checkout.inc
+SWIFT_CHECKOUT_TAG = "${SWIFT_BOOTSTRAP_TAG}"
 PV = "${SWIFT_BOOTSTRAP_VERSION}+git"
 
 FILESEXTRAPATHS:prepend := "${THISDIR}/files:"
@@ -48,17 +50,6 @@ inherit native
 
 do_configure[network] = "0"
 do_compile[network] = "0"
-
-do_swift_checkout[network] = "1"
-do_swift_checkout() {
-    cd ${S}
-    git fetch
-
-    ./utils/update-checkout --clone --tag "${SWIFT_BOOTSTRAP_TAG}"
-    ./utils/update-checkout --tag "${SWIFT_BOOTSTRAP_TAG}"
-}
-
-addtask swift_checkout after do_unpack before do_patch
 
 do_compile() {
     # build-script's toolchain discovery searches PATH for clang/clang++ and
