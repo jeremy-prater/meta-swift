@@ -16,12 +16,25 @@ require swift-source.inc
 require swift-bootstrap-paths.inc
 PV = "${SWIFT_VERSION}+git"
 
+SWIFT_USE_CHECKOUT_CONFIG ?= "0"
+
+python __anonymous() {
+    use_checkout_config = d.getVar("SWIFT_USE_CHECKOUT_CONFIG") == "1"
+    swift_version = d.getVar("SWIFT_VERSION")
+
+    if use_checkout_config:
+        d.setVar("PV", "repro")
+    else:
+        d.setVar("PV", swift_version)
+}
+
 FILESEXTRAPATHS:prepend := "${THISDIR}/files:"
 
 SRC_URI = "\
     file://yocto-native.preset.ini \
     file://0001-llbuild-include-stdint-for-uintptr_t.patch;apply=no \
 ${SWIFT_SRC_URI}"
+SRC_URI += "${@bb.utils.contains('SWIFT_USE_CHECKOUT_CONFIG', '1', 'file://checkout-config.json', '', d)}"
 
 # swift-bootstrap defaults to the swiftbuild engine from 6.4 on, and it
 # deadlocks while planning SwiftPM's own rebuild -- CoreFoundation cannot
@@ -66,6 +79,23 @@ inherit native
 
 do_configure[network] = "0"
 do_compile[network] = "0"
+
+do_swift_checkout[network] = "1"
+do_swift_checkout() {
+    cd ${S}
+    git fetch
+
+    if [ "${SWIFT_USE_CHECKOUT_CONFIG}" = "1" ]; then
+        CHECKOUT_CONFIG="${WORKDIR}/checkout-config.json"
+        ./utils/update-checkout --clone --scheme repro --config "${CHECKOUT_CONFIG}"
+        ./utils/update-checkout --scheme repro --config "${CHECKOUT_CONFIG}"
+    else
+        ./utils/update-checkout --clone --tag "${SWIFT_TAG}"
+        ./utils/update-checkout --tag "${SWIFT_TAG}"
+    fi
+}
+
+addtask swift_checkout after do_unpack before do_patch
 
 do_configure() {
     # llbuild is unpacked as a sibling of swift/, so apply this fix directly
