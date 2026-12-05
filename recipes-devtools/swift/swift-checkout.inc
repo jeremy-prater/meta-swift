@@ -9,6 +9,12 @@ SWIFT_USE_SSH ?= "0"
 # GitHub SSH key used when SWIFT_USE_SSH = "1". Defaults to the global
 # ~/.ssh/id_ed25519_github; override with any other key path.
 SSH_KEY_FILE ?= "${HOME}/.ssh/id_ed25519_github"
+# Authenticate HTTPS git operations with a GitHub token (classic PAT,
+# needs at least the public_repo scope) instead of using SSH/anonymous
+# access. Takes precedence over nothing -- set exactly one of
+# SWIFT_USE_SSH / SWIFT_USE_GITHUB_TOKEN to "1".
+SWIFT_USE_GITHUB_TOKEN ?= "0"
+GITHUB_TOKEN ?= ""
 
 do_swift_checkout[network] = "1"
 do_swift_checkout() {
@@ -24,6 +30,14 @@ do_swift_checkout() {
         # is selected here via GIT_SSH_COMMAND.
         CLONE_FLAG="--clone-with-ssh"
         export GIT_SSH_COMMAND="ssh -i ${SSH_KEY_FILE} -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+    elif [ "${SWIFT_USE_GITHUB_TOKEN}" = "1" ]; then
+        # Authenticated HTTPS: rewrite https://github.com/ to
+        # https://x-access-token:TOKEN@github.com/ for every git invocation
+        # in this task (scoped via GIT_CONFIG_*, the token never lands in
+        # any git config file).
+        export GIT_CONFIG_COUNT=1
+        export GIT_CONFIG_KEY_0="url.https://x-access-token:${GITHUB_TOKEN}@github.com/.insteadOf"
+        export GIT_CONFIG_VALUE_0="https://github.com/"
     fi
 
     if [ "${SWIFT_USE_CHECKOUT_CONFIG}" = "1" ]; then
