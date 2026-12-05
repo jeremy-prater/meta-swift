@@ -10,13 +10,8 @@ SWIFT_CHECKOUT_TAG ?= "${SWIFT_TAG}"
 # bitbake); optionally pin a specific key file via SSH_KEY_FILE.
 SWIFT_USE_SSH ?= "0"
 SSH_KEY_FILE ?= ""
-# Authenticated HTTPS with a GitHub token (requires GITHUB_TOKEN).
-SWIFT_USE_GITHUB_TOKEN ?= "0"
-GITHUB_TOKEN ?= ""
-# Authenticate HTTPS git operations with a GitHub token (classic PAT,
-# needs at least the public_repo scope) instead of using SSH/anonymous
-# access. Takes precedence over nothing -- set exactly one of
-# SWIFT_USE_SSH / SWIFT_USE_GITHUB_TOKEN to "1".
+# Authenticated HTTPS with a GitHub token (classic PAT, public_repo
+# scope) -- set exactly one of SWIFT_USE_SSH / SWIFT_USE_GITHUB_TOKEN.
 SWIFT_USE_GITHUB_TOKEN ?= "0"
 GITHUB_TOKEN ?= ""
 
