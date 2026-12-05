@@ -5,10 +5,6 @@
 
 SWIFT_USE_CHECKOUT_CONFIG ?= "0"
 SWIFT_CHECKOUT_TAG ?= "${SWIFT_TAG}"
-# SSH (avoids GitHub's anonymous rate limits): key discovery is ssh's
-# default (e.g. an agent). Optionally set the SSH_KEY_FILE environment
-# variable to the absolute path of a private key file to use that exact
-# key (export it and whitelist it with BB_ENV_PASSTHROUGH_ADDITIONS).
 SWIFT_USE_SSH ?= "0"
 # Authenticated HTTPS with a token: set the GITHUB_TOKEN environment
 # variable to a GitHub PAT (public_repo scope) (export it and whitelist it
@@ -23,8 +19,8 @@ do_swift_checkout() {
     CLONE_FLAG="--clone"
     if [ "${SWIFT_USE_SSH}" = "1" ]; then
         CLONE_FLAG="--clone-with-ssh"
-        if [ -n "$SSH_KEY_FILE" ]; then
-            export GIT_SSH_COMMAND="ssh -i $SSH_KEY_FILE -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+        if [ -n "$SSH_KEY_FILE_PATH" ]; then
+            export GIT_SSH_COMMAND="ssh -i $SSH_KEY_FILE_PATH -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
         fi
     elif [ "${SWIFT_USE_GITHUB_TOKEN}" = "1" ]; then
         # Preemptive AUTHORIZATION header (the GitHub-Actions way).
