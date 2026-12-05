@@ -29,7 +29,6 @@ python __anonymous() {
 FILESEXTRAPATHS:prepend := "${THISDIR}/files:"
 
 SRC_URI = "\
-    file://yocto-native.preset.ini \
     file://0001-llbuild-include-stdint-for-uintptr_t.patch;apply=no \
     git://github.com/swiftlang/swift.git;protocol=https;name=swift;tag=${SWIFT_TAG};nobranch=1;destsuffix=swift; \
 "
@@ -64,7 +63,9 @@ SRC_URI += "file://0004-bootstrap-preserve-ld-library-path.patch;patchdir=${UNPA
 # Keep swift-driver's CMake dependencies on the newly built toolchain.
 SRC_URI += "file://0005-swift-driver-use-toolchain-clang-for-cmake.patch;patchdir=${UNPACKDIR}/swift-driver"
 
-SWIFT_PRESET_FILE = "${UNPACKDIR}/yocto-native.preset.ini"
+SWIFT_PRESET_FILE = "${THISDIR}/files/yocto-native.preset.ini"
+
+do_compile[file-checksums] += "${SWIFT_PRESET_FILE}:True"
 
 LIC_FILES_CHKSUM = "file://${UNPACKDIR}/swift/LICENSE.txt;md5=f6c482a0548ea60d6c2e015776534035"
 

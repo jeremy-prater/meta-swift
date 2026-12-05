@@ -22,11 +22,12 @@ PV = "${SWIFT_BOOTSTRAP_VERSION}+git"
 FILESEXTRAPATHS:prepend := "${THISDIR}/files:"
 
 SRC_URI = "\
-    file://yocto-stage0.preset.ini \
     git://github.com/swiftlang/swift.git;protocol=https;name=swift;tag=${SWIFT_BOOTSTRAP_TAG};nobranch=1;destsuffix=swift; \
 "
 
-SWIFT_PRESET_FILE = "${UNPACKDIR}/yocto-stage0.preset.ini"
+SWIFT_PRESET_FILE = "${THISDIR}/files/yocto-stage0.preset.ini"
+
+do_compile[file-checksums] += "${SWIFT_PRESET_FILE}:True"
 
 LIC_FILES_CHKSUM = "file://${UNPACKDIR}/swift/LICENSE.txt;md5=f6c482a0548ea60d6c2e015776534035"
 
