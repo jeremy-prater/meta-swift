@@ -33,11 +33,11 @@ do_swift_checkout() {
     elif [ "${SWIFT_USE_GITHUB_TOKEN}" = "1" ]; then
         # Authenticated HTTPS: rewrite https://github.com/ to
         # https://x-access-token:TOKEN@github.com/ for every git invocation
-        # in this task (scoped via GIT_CONFIG_*, the token never lands in
-        # any git config file).
-        export GIT_CONFIG_COUNT=1
-        export GIT_CONFIG_KEY_0="url.https://x-access-token:${GITHUB_TOKEN}@github.com/.insteadOf"
-        export GIT_CONFIG_VALUE_0="https://github.com/"
+        # in this task. GIT_CONFIG_GLOBAL replaces the user's global config
+        # for the task (so a global ssh insteadOf cannot hijack the https
+        # urls), and the token lives only in this task-local file.
+        export GIT_CONFIG_GLOBAL=${WORKDIR}/gitconfig-token
+        printf '[url "https://x-access-token:%s@github.com/"]\n\tinsteadOf = https://github.com/\n' "${GITHUB_TOKEN}" > ${GIT_CONFIG_GLOBAL}
     fi
 
     if [ "${SWIFT_USE_CHECKOUT_CONFIG}" = "1" ]; then
