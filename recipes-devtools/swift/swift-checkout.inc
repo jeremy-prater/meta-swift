@@ -6,10 +6,9 @@
 SWIFT_USE_CHECKOUT_CONFIG ?= "0"
 SWIFT_CHECKOUT_TAG ?= "${SWIFT_TAG}"
 SWIFT_USE_SSH ?= "0"
-# Deploy key used when SWIFT_USE_SSH = "1". Settable via SSH_KEY_FILE in the
-# workspace .env (see .env.example / scripts/setup-github-ssh-key.sh in
-# meta-swift-examples). Defaults to a gitignored key inside the workspace.
-SSH_KEY_FILE ?= "${TOPDIR}/../.ssh/github-deploy-key"
+# GitHub SSH key used when SWIFT_USE_SSH = "1". Defaults to the global
+# ~/.ssh/id_ed25519_github; override with any other key path.
+SSH_KEY_FILE ?= "${HOME}/.ssh/id_ed25519_github"
 
 do_swift_checkout[network] = "1"
 do_swift_checkout() {
@@ -19,15 +18,12 @@ do_swift_checkout() {
     CLONE_FLAG="--clone"
     if [ "${SWIFT_USE_SSH}" = "1" ]; then
         # Clone and update over SSH instead of anonymous HTTPS (avoids
-        # GitHub's unauthenticated rate limiting). Everything is scoped to
-        # this task: the url rewrite via GIT_CONFIG_*, and the key/host-key
-        # handling via GIT_SSH_COMMAND with -F /dev/null (no user ssh
-        # config, no ~/.ssh/known_hosts).
+        # GitHub's unauthenticated rate limiting). The https -> ssh url
+        # rewrite comes from the global git config
+        # (url."git@github.com:".insteadOf "https://github.com/"); the key
+        # is selected here via GIT_SSH_COMMAND.
         CLONE_FLAG="--clone-with-ssh"
-        export GIT_CONFIG_COUNT=1
-        export GIT_CONFIG_KEY_0="url.git@github.com:.insteadOf"
-        export GIT_CONFIG_VALUE_0="https://github.com/"
-        export GIT_SSH_COMMAND="ssh -F /dev/null -i ${SSH_KEY_FILE} -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o UserKnownHostsFile=${WORKDIR}/ssh-known-hosts"
+        export GIT_SSH_COMMAND="ssh -i ${SSH_KEY_FILE} -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
     fi
 
     if [ "${SWIFT_USE_CHECKOUT_CONFIG}" = "1" ]; then
