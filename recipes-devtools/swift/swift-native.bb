@@ -28,9 +28,6 @@ python __anonymous() {
 
 FILESEXTRAPATHS:prepend := "${THISDIR}/files:"
 
-# Only the swift repo itself is fetched here: do_swift_checkout obtains every
-# other repository via utils/update-checkout (--clone --tag SWIFT_TAG, or the
-# pinned 'repro' scheme when SWIFT_USE_CHECKOUT_CONFIG = "1").
 SRC_URI = "\
     file://yocto-native.preset.ini \
     file://0001-llbuild-include-stdint-for-uintptr_t.patch;apply=no \

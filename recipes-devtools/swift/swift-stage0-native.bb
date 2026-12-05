@@ -21,8 +21,6 @@ PV = "${SWIFT_BOOTSTRAP_VERSION}+git"
 
 FILESEXTRAPATHS:prepend := "${THISDIR}/files:"
 
-# Only the swift repo itself is fetched here: do_swift_checkout obtains every
-# other repository via utils/update-checkout at the bootstrap tag.
 SRC_URI = "\
     file://yocto-stage0.preset.ini \
     git://github.com/swiftlang/swift.git;protocol=https;name=swift;tag=${SWIFT_BOOTSTRAP_TAG};nobranch=1;destsuffix=swift; \
