@@ -6,9 +6,11 @@
 SWIFT_USE_CHECKOUT_CONFIG ?= "0"
 SWIFT_CHECKOUT_TAG ?= "${SWIFT_TAG}"
 SWIFT_USE_SSH ?= "0"
-# GitHub SSH key used when SWIFT_USE_SSH = "1". Defaults to the global
-# ~/.ssh/id_ed25519_github; override with any other key path.
-SSH_KEY_FILE ?= "${HOME}/.ssh/id_ed25519_github"
+# Optional key file for SWIFT_USE_SSH = "1". Unset by default: ssh then
+# uses its usual key discovery (e.g. an agent -- SSH_AUTH_SOCK is already
+# passed through by bitbake). To pin a specific key, export SSH_KEY_FILE
+# and add it to BB_ENV_PASSTHROUGH_ADDITIONS.
+SSH_KEY_FILE ?= ""
 # Authenticate HTTPS git operations with a GitHub token (classic PAT,
 # needs at least the public_repo scope) instead of using SSH/anonymous
 # access. Takes precedence over nothing -- set exactly one of
@@ -29,15 +31,22 @@ do_swift_checkout() {
         # (url."git@github.com:".insteadOf "https://github.com/"); the key
         # is selected here via GIT_SSH_COMMAND.
         CLONE_FLAG="--clone-with-ssh"
-        export GIT_SSH_COMMAND="ssh -i ${SSH_KEY_FILE} -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+        if [ -n "${SSH_KEY_FILE}" ]; then
+            export GIT_SSH_COMMAND="ssh -i ${SSH_KEY_FILE} -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
+        fi
     elif [ "${SWIFT_USE_GITHUB_TOKEN}" = "1" ]; then
-        # Authenticated HTTPS: rewrite https://github.com/ to
-        # https://x-access-token:TOKEN@github.com/ for every git invocation
-        # in this task. GIT_CONFIG_GLOBAL replaces the user's global config
-        # for the task (so a global ssh insteadOf cannot hijack the https
-        # urls), and the token lives only in this task-local file.
-        export GIT_CONFIG_GLOBAL=${WORKDIR}/gitconfig-token
-        printf '[url "https://x-access-token:%s@github.com/"]\n\tinsteadOf = https://github.com/\n' "${GITHUB_TOKEN}" > ${GIT_CONFIG_GLOBAL}
+        # Authenticated HTTPS, the GitHub-Actions way: preemptive
+        # AUTHORIZATION basic header with the token from the GITHUB_TOKEN
+        # environment variable. No token file, no hardcoded path -- only
+        # task-scoped git config. GIT_CONFIG_GLOBAL=/dev/null neutralizes a
+        # global ssh url.insteadOf so the https header actually applies.
+        # Export GITHUB_TOKEN and add it to BB_ENV_PASSTHROUGH_ADDITIONS
+        # (e.g. 'BB_ENV_PASSTHROUGH_ADDITIONS += " GITHUB_TOKEN"' in
+        # local.conf) so bitbake passes it to this task.
+        export GIT_CONFIG_GLOBAL=/dev/null
+        export GIT_CONFIG_COUNT=1
+        export GIT_CONFIG_KEY_0="http.https://github.com/.extraheader"
+        export GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $(printf 'x-access-token:%s' "${GITHUB_TOKEN}" | base64 -w0)"
     fi
 
     if [ "${SWIFT_USE_CHECKOUT_CONFIG}" = "1" ]; then
