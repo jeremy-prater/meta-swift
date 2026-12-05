@@ -72,12 +72,19 @@ S = "${UNPACKDIR}/swift"
 
 PROVIDES += "virtual/swift-native"
 
-DEPENDS = "virtual/swift-bootstrap-native python3-native cmake-native ninja-native pkgconfig-native libxml2-native sqlite3-native curl-native ncurses-native rsync-native"
+DEPENDS = "python3-native cmake-native ninja-native pkgconfig-native libxml2-native sqlite3-native curl-native ncurses-native rsync-native"
 
 inherit native
 
 do_configure[network] = "0"
 do_compile[network] = "0"
+
+# The bootstrap is a build-time tool only: depend on it at task level so
+# its own dependencies (clang-native, lld-native) are not staged into the
+# sysroots of swift-native's consumers -- their clang/lld installs collide
+# with swift-native's own toolchain (e.g. /usr/bin/clang-cl).
+do_configure[depends] += "virtual/swift-bootstrap-native:do_populate_sysroot"
+do_compile[depends] += "virtual/swift-bootstrap-native:do_populate_sysroot"
 
 do_configure() {
     # llbuild is unpacked as a sibling of swift/, so apply this fix directly
