@@ -1,14 +1,6 @@
-# Common swift checkout: the recipe's SRC_URI fetches only the swift repo;
-# utils/update-checkout obtains every sibling repository. Runs twice -- a
-# --clone pass, then a plain update pass on the now-existing checkouts, which
-# is the pass that reliably lands the requested tag/config pins.
-
 SWIFT_USE_CHECKOUT_CONFIG ?= "0"
 SWIFT_CHECKOUT_TAG ?= "${SWIFT_TAG}"
 SWIFT_USE_SSH ?= "0"
-# Authenticated HTTPS with a token: set the GITHUB_TOKEN environment
-# variable to a GitHub PAT (public_repo scope) (export it and whitelist it
-# with BB_ENV_PASSTHROUGH_ADDITIONS).
 SWIFT_USE_GITHUB_TOKEN ?= "0"
 
 do_swift_checkout[network] = "1"
@@ -23,9 +15,6 @@ do_swift_checkout() {
             export GIT_SSH_COMMAND="ssh -i $SSH_KEY_FILE_PATH -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
         fi
     elif [ "${SWIFT_USE_GITHUB_TOKEN}" = "1" ]; then
-        # Preemptive AUTHORIZATION header (the GitHub-Actions way).
-        # GIT_CONFIG_GLOBAL=/dev/null neutralizes a global ssh
-        # url.insteadOf so the https header actually applies.
         export GIT_CONFIG_GLOBAL=/dev/null
         export GIT_CONFIG_COUNT=1
         export GIT_CONFIG_KEY_0="http.https://github.com/.extraheader"
