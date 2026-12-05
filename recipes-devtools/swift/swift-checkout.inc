@@ -5,12 +5,15 @@
 
 SWIFT_USE_CHECKOUT_CONFIG ?= "0"
 SWIFT_CHECKOUT_TAG ?= "${SWIFT_TAG}"
+# SSH with the default key discovery (e.g. an agent -- SSH_AUTH_SOCK is
+# already passed through by bitbake).
 SWIFT_USE_SSH ?= "0"
-# Optional key file for SWIFT_USE_SSH = "1". Unset by default: ssh then
-# uses its usual key discovery (e.g. an agent -- SSH_AUTH_SOCK is already
-# passed through by bitbake). To pin a specific key, export SSH_KEY_FILE
-# and add it to BB_ENV_PASSTHROUGH_ADDITIONS.
+# SSH with a specific key file (requires SSH_KEY_FILE).
+SWIFT_USE_SSH_KEY ?= "0"
 SSH_KEY_FILE ?= ""
+# Authenticated HTTPS with a GitHub token (requires GITHUB_TOKEN).
+SWIFT_USE_GITHUB_TOKEN ?= "0"
+GITHUB_TOKEN ?= ""
 # Authenticate HTTPS git operations with a GitHub token (classic PAT,
 # needs at least the public_repo scope) instead of using SSH/anonymous
 # access. Takes precedence over nothing -- set exactly one of
@@ -24,14 +27,14 @@ do_swift_checkout() {
     git fetch
 
     CLONE_FLAG="--clone"
-    if [ "${SWIFT_USE_SSH}" = "1" ]; then
+    if [ "${SWIFT_USE_SSH}" = "1" ] || [ "${SWIFT_USE_SSH_KEY}" = "1" ]; then
         # Clone and update over SSH instead of anonymous HTTPS (avoids
         # GitHub's unauthenticated rate limiting). The https -> ssh url
         # rewrite comes from the global git config
         # (url."git@github.com:".insteadOf "https://github.com/"); the key
-        # is selected here via GIT_SSH_COMMAND.
+        # is selected here via GIT_SSH_COMMAND when SWIFT_USE_SSH_KEY is on.
         CLONE_FLAG="--clone-with-ssh"
-        if [ -n "${SSH_KEY_FILE}" ]; then
+        if [ "${SWIFT_USE_SSH_KEY}" = "1" ]; then
             export GIT_SSH_COMMAND="ssh -i ${SSH_KEY_FILE} -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new"
         fi
     elif [ "${SWIFT_USE_GITHUB_TOKEN}" = "1" ]; then
