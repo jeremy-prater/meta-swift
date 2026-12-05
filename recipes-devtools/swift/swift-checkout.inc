@@ -6,12 +6,13 @@
 SWIFT_USE_CHECKOUT_CONFIG ?= "0"
 SWIFT_CHECKOUT_TAG ?= "${SWIFT_TAG}"
 # SSH (avoids GitHub's anonymous rate limits): key discovery is ssh's
-# default (e.g. an agent); optionally pin a key via the SSH_KEY_FILE
-# environment variable (export it and whitelist it with
-# BB_ENV_PASSTHROUGH_ADDITIONS).
+# default (e.g. an agent). Optionally set the SSH_KEY_FILE environment
+# variable to the absolute path of a private key file to use that exact
+# key (export it and whitelist it with BB_ENV_PASSTHROUGH_ADDITIONS).
 SWIFT_USE_SSH ?= "0"
-# Authenticated HTTPS with a token from the GITHUB_TOKEN environment
-# variable (export it and whitelist it with BB_ENV_PASSTHROUGH_ADDITIONS).
+# Authenticated HTTPS with a token: set the GITHUB_TOKEN environment
+# variable to a GitHub PAT (public_repo scope) (export it and whitelist it
+# with BB_ENV_PASSTHROUGH_ADDITIONS).
 SWIFT_USE_GITHUB_TOKEN ?= "0"
 
 do_swift_checkout[network] = "1"
