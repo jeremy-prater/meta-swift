@@ -24,10 +24,8 @@ do_swift_checkout() {
     if [ "${SWIFT_USE_CHECKOUT_CONFIG}" = "1" ]; then
         CHECKOUT_CONFIG="${UNPACKDIR}/checkout-config.json"
         ./utils/update-checkout ${CLONE_FLAG} --scheme repro --config "${CHECKOUT_CONFIG}"
-        ./utils/update-checkout --scheme repro --config "${CHECKOUT_CONFIG}"
     else
         ./utils/update-checkout ${CLONE_FLAG} --tag "${SWIFT_CHECKOUT_TAG}"
-        ./utils/update-checkout --tag "${SWIFT_CHECKOUT_TAG}"
     fi
 }
 
