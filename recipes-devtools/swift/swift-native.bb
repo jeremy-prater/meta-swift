@@ -76,8 +76,12 @@ do_compile[depends] += "virtual/swift-bootstrap-native:do_populate_sysroot"
 
 do_configure() {
     # llbuild is unpacked as a sibling of swift/, so apply this fix directly
-    # rather than through BitBake's normal patching of ${S}.
-    patch -d ${UNPACKDIR}/llbuild -p1 < ${UNPACKDIR}/0001-llbuild-include-stdint-for-uintptr_t.patch
+    # rather than through BitBake's normal patching of ${S}. do_configure can
+    # re-run against an already-patched tree (taskhash churn), so guard with a
+    # reverse dry-run to keep the patch application idempotent.
+    if ! patch -R --dry-run -p1 -d ${UNPACKDIR}/llbuild < ${UNPACKDIR}/0001-llbuild-include-stdint-for-uintptr_t.patch >/dev/null 2>&1; then
+        patch -p1 -d ${UNPACKDIR}/llbuild < ${UNPACKDIR}/0001-llbuild-include-stdint-for-uintptr_t.patch
+    fi
 
     export PATH="${SWIFT_BOOTSTRAP_PATH}:${PATH}"
 
