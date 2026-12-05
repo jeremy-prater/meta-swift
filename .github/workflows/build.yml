@@ -40,7 +40,7 @@ jobs:
           MACHINE = "qemuarm64"
           DISTRO = "nodistro"
           INIT_MANAGER = "mdev-busybox"
-          BB_ENV_PASSTHROUGH_ADDITIONS += " GITHUB_TOKEN SWIFT_USE_GITHUB_TOKEN SSH_KEY_FILE_PATH"
+          BB_ENV_PASSTHROUGH_ADDITIONS += " GITHUB_TOKEN SWIFT_USE_GITHUB_TOKEN"
           EOF
           bitbake swift-hello-world
           WORKDIR=$(bitbake -e swift-hello-world | grep '^WORKDIR=' | cut -d'"' -f2)
@@ -75,7 +75,7 @@ jobs:
           MACHINE = "qemuarm"
           DISTRO = "nodistro"
           INIT_MANAGER = "mdev-busybox"
-          BB_ENV_PASSTHROUGH_ADDITIONS += " GITHUB_TOKEN SWIFT_USE_GITHUB_TOKEN SSH_KEY_FILE_PATH"
+          BB_ENV_PASSTHROUGH_ADDITIONS += " GITHUB_TOKEN SWIFT_USE_GITHUB_TOKEN"
           EOF
           bitbake swift-hello-world
           WORKDIR=$(bitbake -e swift-hello-world | grep '^WORKDIR=' | cut -d'"' -f2)
@@ -110,7 +110,7 @@ jobs:
           MACHINE = "qemux86-64"
           DISTRO = "nodistro"
           INIT_MANAGER = "mdev-busybox"
-          BB_ENV_PASSTHROUGH_ADDITIONS += " GITHUB_TOKEN SWIFT_USE_GITHUB_TOKEN SSH_KEY_FILE_PATH"
+          BB_ENV_PASSTHROUGH_ADDITIONS += " GITHUB_TOKEN SWIFT_USE_GITHUB_TOKEN"
           EOF
           bitbake swift-hello-world
           WORKDIR=$(bitbake -e swift-hello-world | grep '^WORKDIR=' | cut -d'"' -f2)
