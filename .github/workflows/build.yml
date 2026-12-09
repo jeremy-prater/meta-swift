@@ -8,6 +8,10 @@ on:
         type: boolean
         default: false
 
+env:
+  SWIFT_USE_GITHUB_TOKEN: 1
+  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
 jobs:
   yocto-aarch64:
     runs-on: ${{ inputs.is_self_hosted && 'self-hosted' || 'ubuntu-24.04' }}
@@ -36,6 +40,7 @@ jobs:
           MACHINE = "qemuarm64"
           DISTRO = "nodistro"
           INIT_MANAGER = "mdev-busybox"
+          BB_ENV_PASSTHROUGH_ADDITIONS += " GITHUB_TOKEN SWIFT_USE_GITHUB_TOKEN"
           EOF
           bitbake swift-hello-world
           WORKDIR=$(bitbake -e swift-hello-world | grep '^WORKDIR=' | cut -d'"' -f2)
@@ -70,6 +75,7 @@ jobs:
           MACHINE = "qemuarm"
           DISTRO = "nodistro"
           INIT_MANAGER = "mdev-busybox"
+          BB_ENV_PASSTHROUGH_ADDITIONS += " GITHUB_TOKEN SWIFT_USE_GITHUB_TOKEN"
           EOF
           bitbake swift-hello-world
           WORKDIR=$(bitbake -e swift-hello-world | grep '^WORKDIR=' | cut -d'"' -f2)
@@ -104,6 +110,7 @@ jobs:
           MACHINE = "qemux86-64"
           DISTRO = "nodistro"
           INIT_MANAGER = "mdev-busybox"
+          BB_ENV_PASSTHROUGH_ADDITIONS += " GITHUB_TOKEN SWIFT_USE_GITHUB_TOKEN"
           EOF
           bitbake swift-hello-world
           WORKDIR=$(bitbake -e swift-hello-world | grep '^WORKDIR=' | cut -d'"' -f2)

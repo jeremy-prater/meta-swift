@@ -12,16 +12,28 @@ HOMEPAGE = "https://swift.org/install/"
 LICENSE = "Apache-2.0"
 
 require swift-version.inc
-require swift-source.inc
 require swift-bootstrap-paths.inc
+require swift-checkout.inc
 PV = "${SWIFT_VERSION}+git"
+
+python __anonymous() {
+    use_checkout_config = d.getVar("SWIFT_USE_CHECKOUT_CONFIG") == "1"
+    swift_version = d.getVar("SWIFT_VERSION")
+
+    if use_checkout_config:
+        d.setVar("PV", "repro")
+    else:
+        d.setVar("PV", swift_version)
+}
 
 FILESEXTRAPATHS:prepend := "${THISDIR}/files:"
 
 SRC_URI = "\
     file://yocto-native.preset.ini \
     file://0001-llbuild-include-stdint-for-uintptr_t.patch;apply=no \
-${SWIFT_SRC_URI}"
+    git://github.com/swiftlang/swift.git;protocol=https;name=swift;tag=${SWIFT_TAG};nobranch=1;destsuffix=swift; \
+"
+SRC_URI += "${@bb.utils.contains('SWIFT_USE_CHECKOUT_CONFIG', '1', 'file://checkout-config.json', '', d)}"
 
 # swift-bootstrap defaults to the swiftbuild engine from 6.4 on, and it
 # deadlocks while planning SwiftPM's own rebuild -- CoreFoundation cannot
@@ -66,6 +78,7 @@ inherit native
 
 do_configure[network] = "0"
 do_compile[network] = "0"
+
 
 do_configure() {
     # llbuild is unpacked as a sibling of swift/, so apply this fix directly
