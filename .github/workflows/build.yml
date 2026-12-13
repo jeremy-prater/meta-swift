@@ -118,3 +118,72 @@ jobs:
           LIBS=$WORKDIR/recipe-sysroot/usr/lib/swift/linux:$WORKDIR/recipe-sysroot/usr/lib:$WORKDIR/recipe-sysroot/lib
           qemu-x86_64 -L $WORKDIR/recipe-sysroot $LDSO --library-path $LIBS $WORKDIR/build/release/hello-world
           qemu-x86_64 -L $WORKDIR/recipe-sysroot $LDSO --library-path $LIBS $WORKDIR/build/release/hello-worldPackageTests.xctest --testing-library swift-testing
+
+  yocto-aarch64-multilib:
+    runs-on: ${{ inputs.is_self_hosted && 'self-hosted' || 'ubuntu-24.04' }}
+    container:
+    steps:
+      - name: Packages
+        run: |
+          sudo apt-get update
+          sudo apt install -y build-essential chrpath cpio debianutils diffstat file gawk gcc git iputils-ping libacl1 liblz4-tool locales python3 python3-git python3-jinja2 python3-pexpect python3-pip python3-subunit socat texinfo unzip wget xz-utils zstd qemu-user
+          echo 0 | sudo tee /proc/sys/kernel/apparmor_restrict_unprivileged_userns
+      - name: Checkout BitBake
+        run: git clone --depth 1 --branch 2.18 https://git.openembedded.org/bitbake $GITHUB_WORKSPACE/bitbake
+      - name: Checkout OpenEmbedded Core
+        run: git clone --depth 1 --branch wrynose https://git.openembedded.org/openembedded-core $GITHUB_WORKSPACE/openembedded-core
+      - name: Checkout Swift layer
+        uses: actions/checkout@v4
+        with:
+          path: meta-swift
+      - name: Build
+        run: |
+          cd $GITHUB_WORKSPACE
+          source openembedded-core/oe-init-build-env build
+          bitbake-layers add-layer ../meta-swift
+          rm -f conf/local.conf
+          # 64-bit userspace in /usr/lib64 with a 32-bit lib32 companion
+          # multilib: the layout where ${libdir} != /usr/lib.
+          cat > conf/local.conf <<'EOF'
+          MACHINE = "qemuarm64"
+          DISTRO = "nodistro"
+          INIT_MANAGER = "mdev-busybox"
+          require conf/multilib.conf
+          MULTILIBS = "multilib:lib32"
+          DEFAULTTUNE:virtclass-multilib-lib32 = "armv7athf-neon"
+          EOF
+
+          # Guard against the job silently testing a non-multilib layout.
+          LIBDIR=$(bitbake-getvar --value -r swift-stdlib libdir)
+          [ "$LIBDIR" = "/usr/lib64" ] || { echo "expected libdir /usr/lib64, got $LIBDIR"; exit 1; }
+
+          # lib32-* variants must exist in general, but not for the Swift
+          # runtime, which the 64-bit-only toolchain can't build. A recipe in
+          # NON_MULTILIB_RECIPES still PROVIDES its lib32- name, so the name
+          # always resolves: check it resolves to the plain 64-bit recipe
+          # rather than to a lib32 variant of its own.
+          [ "$(bitbake-getvar --value -r lib32-glibc PN)" = "lib32-glibc" ]
+          RUNTIME="swift-stdlib libdispatch swift-foundation-icu swift-foundation-essentials swift-foundation swift-testing swift-xctest"
+          for r in $RUNTIME; do
+            PN=$(bitbake-getvar --value -r lib32-$r PN)
+            [ "$PN" = "$r" ] || { echo "lib32-$r resolved to $PN; expected $r (NON_MULTILIB_RECIPES)"; exit 1; }
+          done
+
+          bitbake swift-hello-world $RUNTIME
+
+          # The runtime must be packaged under /usr/lib64, with nothing left
+          # behind in /usr/lib/swift{,_static}.
+          oe-pkgdata-util list-pkg-files swift-stdlib | grep -q '/usr/lib64/swift/linux/libswiftCore.so$'
+          for r in $RUNTIME; do
+            if oe-pkgdata-util list-pkg-files -p $r | grep -E '^\s+/usr/lib/swift(_static)?/'; then
+              echo "$r packaged files under /usr/lib/swift"; exit 1
+            fi
+          done
+
+          WORKDIR=$(bitbake -e swift-hello-world | grep '^WORKDIR=' | cut -d'"' -f2)
+          # SwiftPM binaries must look for the runtime where it is installed
+          # (the RUNPATH may carry other entries, e.g. $ORIGIN, alongside it).
+          readelf -d $WORKDIR/build/release/hello-world | grep -E 'R(UN)?PATH' | grep -qE '(\[|:)/usr/lib64/swift/linux(\]|:)'
+          export LD_LIBRARY_PATH="$WORKDIR/recipe-sysroot/usr/lib64/swift/linux:$WORKDIR/recipe-sysroot/usr/lib64:$WORKDIR/recipe-sysroot/lib64"
+          qemu-arm64 -L $WORKDIR/recipe-sysroot $WORKDIR/build/release/hello-world
+          qemu-arm64 -L $WORKDIR/recipe-sysroot $WORKDIR/build/release/hello-worldPackageTests.xctest --testing-library swift-testing
