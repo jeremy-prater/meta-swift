@@ -127,19 +127,35 @@ swift_multilib_install_fixup() {
         return
     fi
 
-    # Nothing to fixup
-    if [ ! -d "${D}${nonarch_libdir}" ]; then
+    src="${D}${nonarch_libdir}"
+    dst="${D}${libdir}"
+    if [ ! -d "${src}" ] || [ -L "${src}" ]; then
         return
     fi
 
-    # CMake/Swift often install under hard-coded usr/lib while other artifacts
-    # land in usr/${baselib}; merge so FILES:${PN} paths match ${libdir}.
-    if [ ! -d "${D}${libdir}" ]; then
-        mv "${D}${nonarch_libdir}" "${D}${libdir}"
-    else
-        cp -a "${D}${nonarch_libdir}/." "${D}${libdir}/"
-        rm -rf "${D}${nonarch_libdir}"
-    fi
+    # The Swift runtime CMake projects install their libraries and modules
+    # under a hard-coded usr/lib. Move only those Swift-owned paths into
+    # ${libdir} so FILES:${PN} matches; anything else in usr/lib (systemd units,
+    # udev rules, tmpfiles.d, ...) belongs in ${nonarch_libdir} and stays put.
+    #
+    # This runs as the class's do_install:append, i.e. before any recipe-level
+    # do_install:append, which can therefore rely on ${D}${libdir}/swift (e.g.
+    # libdispatch moving its headers out to ${includedir}).
+    install -d "${dst}"
+    for sub in swift swift_static; do
+        if [ -d "${src}/${sub}" ]; then
+            install -d "${dst}/${sub}"
+            cp -a "${src}/${sub}/." "${dst}/${sub}/"
+            rm -rf "${src}/${sub}"
+        fi
+    done
+    for f in "${src}"/lib*.so* "${src}"/lib*.a; do
+        if [ -e "${f}" ] || [ -L "${f}" ]; then
+            mv -f "${f}" "${dst}/"
+        fi
+    done
+
+    rmdir --ignore-fail-on-non-empty "${src}"
 }
 
 # Under libc++, swiftc's Clang importer needs Clang's builtin headers (stddef.h

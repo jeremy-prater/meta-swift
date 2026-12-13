@@ -457,8 +457,4 @@ python do_compile:prepend() {
     bb.build.exec_func('swift_multilib_prepare_sysroot', d)
 }
 
-do_install:append() {
-    swift_multilib_install_fixup
-}
-
 EXPORT_FUNCTIONS do_configure do_compile do_package_update
