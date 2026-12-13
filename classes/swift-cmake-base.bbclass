@@ -138,6 +138,7 @@ SWIFT_FLAGS = "-target ${SWIFT_TARGET_NAME} -use-ld=lld \
     -Xcc -I${STAGING_DIR_NATIVE}${libdir_native}/clang/${SWIFT_CLANG_VERSION}/include \
     -Xcc -I${STAGING_DIR_NATIVE}${libdir_native}/clang/${SWIFT_CLANG_VERSION}/include-fixed \
     -L${STAGING_DIR_TARGET} \
+    -L${STAGING_DIR_TARGET}${base_libdir} \
     -L${STAGING_DIR_TARGET}${libdir} \
     -L${STAGING_DIR_TARGET}${libdir}/swift \
     -L${STAGING_DIR_TARGET}${libdir}/swift/linux \
