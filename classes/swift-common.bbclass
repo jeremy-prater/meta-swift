@@ -73,12 +73,15 @@ TARGET_CPU_NAME = "${@oe.utils.conditional('TARGET_ARCH', 'arm', 'armv7-a', '${T
 
 BUILD_MODE = "${@['release', 'debug'][d.getVar('DEBUG_BUILD') == '1']}"
 
-# True when building a multilib image with 64-bit target userspace (lib32 present
-# for 32-bit compat only). Swift target packages are 64-bit only in this mode.
-MULTILIB_BUILD = "${@bb.utils.contains('MULTILIBS', 'multilib:lib32', 'true', 'false', d)}"
+# Parts of the Swift toolchain and runtime build systems hard-code usr/lib.
+# That only needs bridging when ${libdir} is somewhere else, e.g. usr/lib64 on a
+# 64-bit multilib tune (MACHINE with conf/multilib.conf). Keying on this rather
+# than on MULTILIBS covers every multilib layout, and stays false inside lib32-*
+# variants, where libdir == nonarch_libdir == /usr/lib.
+SWIFT_LIBDIR_RELOCATE = "${@'true' if d.getVar('libdir') != d.getVar('nonarch_libdir') else 'false'}"
 
 swift_multilib_prepare_sysroot() {
-    if [ "${MULTILIB_BUILD}" != "true" ]; then
+    if [ "${SWIFT_LIBDIR_RELOCATE}" != "true" ]; then
         return
     fi
 
@@ -104,8 +107,7 @@ swift_multilib_prepare_sysroot() {
 }
 
 swift_multilib_install_fixup() {
-    # Not a multilib build
-    if [ "${MULTILIB_BUILD}" != "true" ]; then
+    if [ "${SWIFT_LIBDIR_RELOCATE}" != "true" ]; then
         return
     fi
 
