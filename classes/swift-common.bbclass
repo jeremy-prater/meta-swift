@@ -115,11 +115,6 @@ swift_multilib_prepare_sysroot() {
             bbwarn "${lib_swift} is a real directory; not replacing it with a link to ${libdir}/swift"
         fi
     fi
-
-    # Linker isn't finding crtbeginS.o and crtendS.o under ${TARGET_SYS} path.
-    if [ -d "${STAGING_DIR_TARGET}${libdir}/${TARGET_SYS}" ]; then
-        cp -r ${STAGING_DIR_TARGET}${libdir}/${TARGET_SYS}/*/* ${STAGING_DIR_TARGET}${libdir}/ 2>/dev/null || true
-    fi
 }
 
 swift_multilib_install_fixup() {
