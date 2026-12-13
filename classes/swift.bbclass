@@ -154,6 +154,11 @@ python swift_do_configure() {
     staging_incdir = d.getVar("STAGING_INCDIR")
     staging_dir_native = d.getVar("STAGING_DIR_NATIVE")
     staging_dir_target = d.getVar("STAGING_DIR_TARGET")
+    # usr/lib, or usr/lib64 etc. on a multilib tune: the runtime, glibc and the
+    # gcc crt files are all staged under ${libdir}, never a hard-coded usr/lib.
+    libdir = d.getVar("libdir")
+    base_libdir = d.getVar("base_libdir")
+    libdir_native = d.getVar("libdir_native")
     swift_clang_version = d.getVar("SWIFT_CLANG_VERSION")
     swift_gcc_version = d.getVar("SWIFT_GCC_VERSION")
     build_dir = d.getVar("B")
@@ -162,8 +167,8 @@ python swift_do_configure() {
     bundle_parent = d.getVar("SWIFT_SDK_BUNDLE_DIR")
 
     use_libcxx = bb.utils.contains("SWIFT_CXX_RUNTIME", "llvm", True, False, d)
-    clang_resource_include = staging_dir_native + "/usr/lib/clang/" + swift_clang_version + "/include"
-    clang_resource_include_fixed = staging_dir_native + "/usr/lib/clang/" + swift_clang_version + "/include-fixed"
+    clang_resource_include = staging_dir_native + libdir_native + "/clang/" + swift_clang_version + "/include"
+    clang_resource_include_fixed = staging_dir_native + libdir_native + "/clang/" + swift_clang_version + "/include-fixed"
 
     # Remap build-host paths out of debug info, __FILE__, and coverage records
     # so the resulting binaries don't embed strings like
@@ -250,7 +255,7 @@ python swift_do_configure() {
         "-tools-directory", staging_dir_native + "/usr/bin",
 
         "-enforce-exclusivity=unchecked",
-        "-resource-dir", staging_dir_target + "/usr/lib/swift",
+        "-resource-dir", staging_dir_target + libdir + "/swift",
         "-module-cache-path", build_dir + "/" + build_mode + "/ModuleCache",
         "-sdk", staging_dir_target,
 
@@ -269,20 +274,20 @@ python swift_do_configure() {
         "-I" + clang_resource_include,
         "-I" + clang_resource_include_fixed,
 
-        "-Xlinker", "-rpath", "-Xlinker", "/usr/lib/swift/linux",
+        "-Xlinker", "-rpath", "-Xlinker", libdir + "/swift/linux",
 
         "-Xlinker", "-L" + staging_dir_target,
-        "-Xlinker", "-L" + staging_dir_target + "/lib",
-        "-Xlinker", "-L" + staging_dir_target + "/usr/lib",
-        "-Xlinker", "-L" + staging_dir_target + "/usr/lib/swift/linux",
-        "-Xlinker", "-L" + staging_dir_target + "/usr/lib/" + target_sys + "/" + swift_gcc_version,
+        "-Xlinker", "-L" + staging_dir_target + base_libdir,
+        "-Xlinker", "-L" + staging_dir_target + libdir,
+        "-Xlinker", "-L" + staging_dir_target + libdir + "/swift/linux",
+        "-Xlinker", "-L" + staging_dir_target + libdir + "/" + target_sys + "/" + swift_gcc_version,
 
         "-Xlinker", "--build-id=sha1",
 
-        "-Xclang-linker", "-B" + staging_dir_target + "/usr/lib",
-        "-Xclang-linker", "-B" + staging_dir_target + "/usr/lib/" + target_sys + "/" + swift_gcc_version,
+        "-Xclang-linker", "-B" + staging_dir_target + libdir,
+        "-Xclang-linker", "-B" + staging_dir_target + libdir + "/" + target_sys + "/" + swift_gcc_version,
 
-        "-Xcc", "--gcc-install-dir=" + staging_dir_target + "/usr/lib/gcc/" + target_sys + "/" + swift_gcc_version,
+        "-Xcc", "--gcc-install-dir=" + staging_dir_target + libdir + "/gcc/" + target_sys + "/" + swift_gcc_version,
     ]
     if use_libcxx:
         # -Xcc -stdlib=libc++: Swift's Clang importer parses C++ with libc++,
