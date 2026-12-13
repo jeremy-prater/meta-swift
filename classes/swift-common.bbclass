@@ -85,19 +85,35 @@ swift_multilib_prepare_sysroot() {
         return
     fi
 
-    # Swift/CMake hard-code /usr/lib/swift. On multilib aarch64 the runtime is
-    # under usr/${baselib}/swift, while usr/lib already exists as a real dir.
-    # yocto uses ${libdir} to refer to usr/${baselib} (either usr/lib or usr/lib64 as
-    # appropriate for the multilib configuration) and ${nonarch_libdir} to refer only to
-    # /usr/lib.
-    swift_src="${STAGING_DIR_TARGET}${libdir}/swift"
-    lib_swift="${STAGING_DIR_TARGET}${nonarch_libdir}/swift"
-    if [ -d "${swift_src}" ]; then
-        mkdir -p "${STAGING_DIR_TARGET}${nonarch_libdir}"
-        rm -rf "${lib_swift}"
-        ln -sf "../${baselib}/swift" "${lib_swift}"
-    elif [ ! -e "${STAGING_DIR_TARGET}${nonarch_libdir}" ]; then
-        ln -s "${baselib}" "${STAGING_DIR_TARGET}${nonarch_libdir}"
+    # Swift/CMake hard-code usr/lib/swift, but the staged runtime lives in
+    # ${libdir}/swift (usr/${baselib}/swift). Bridge the two in the recipe
+    # sysroot. This must be safe to re-run without a fresh sysroot, so never
+    # delete anything that isn't our own symlink.
+    sysroot_libdir="${STAGING_DIR_TARGET}${libdir}"
+    sysroot_nonarch="${STAGING_DIR_TARGET}${nonarch_libdir}"
+
+    if [ -L "${sysroot_nonarch}" ]; then
+        # usr/lib is already an alias for ${libdir} (from an earlier run); any
+        # usr/lib/swift path resolves to the real runtime, and touching it
+        # would follow the link into ${libdir}/swift itself.
+        return
+    fi
+
+    if [ ! -e "${sysroot_nonarch}" ]; then
+        ln -s "${baselib}" "${sysroot_nonarch}"
+        return
+    fi
+
+    # usr/lib is a real directory (other recipes stage arch-independent files
+    # there), so link just the swift subtree across, but only if usr/lib/swift
+    # is absent or is a symlink we made earlier.
+    lib_swift="${sysroot_nonarch}/swift"
+    if [ -d "${sysroot_libdir}/swift" ]; then
+        if [ -L "${lib_swift}" ] || [ ! -e "${lib_swift}" ]; then
+            ln -sfn "../${baselib}/swift" "${lib_swift}"
+        else
+            bbwarn "${lib_swift} is a real directory; not replacing it with a link to ${libdir}/swift"
+        fi
     fi
 
     # Linker isn't finding crtbeginS.o and crtendS.o under ${TARGET_SYS} path.
