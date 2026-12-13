@@ -15,7 +15,6 @@ SRC_URI += "git://github.com/swiftlang/swift-syntax.git;protocol=https;name=synt
 SRC_URI += "git://github.com/apple/swift-collections.git;protocol=https;nobranch=1;name=collections;tag=1.1.6;destsuffix=swift-collections;"
 SRC_URI += "file://0002-build-with-64-bit-time_t-on-32-bit-platforms.patch;striplevel=1;"
 SRC_URI += "file://0003-_CStdlib.h-skip-libstdc-trap-headers-under-Swift-C-i.patch;striplevel=1;"
-SRC_URI += "file://0004-use-local-swift-syntax-source-for-foundation-macros.patch;striplevel=1;"
 
 DEPENDS = "icu swift-stdlib swift-foundation-icu"
 RDEPENDS:${PN} += "icu swift-stdlib swift-foundation-icu"
@@ -31,7 +30,9 @@ EXTRA_OECMAKE += "-D_SwiftFoundationICU_SourceDIR=${UNPACKDIR}/swift-foundation-
 EXTRA_OECMAKE += "-D_SwiftCollections_SourceDIR=${UNPACKDIR}/swift-collections"
 EXTRA_OECMAKE += "-DSwiftFoundation_MODULE_TRIPLE=${SWIFT_TARGET_NAME}"
 EXTRA_OECMAKE += "-DSwiftCollections_MODULE_TRIPLE=${SWIFT_TARGET_NAME}"
-EXTRA_OECMAKE += "-D_SwiftSyntax_SourceDIR=${UNPACKDIR}/swift-syntax"
+# FoundationMacros pulls swift-syntax in via FetchContent; point it at the copy
+# we already fetched rather than letting CMake clone it at configure time.
+EXTRA_OECMAKE += "-DFETCHCONTENT_SOURCE_DIR_SWIFTSYNTAX=${UNPACKDIR}/swift-syntax"
 
 # Ensure the right CPU is targeted
 cmake_do_generate_toolchain_file:append() {
