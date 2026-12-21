@@ -73,6 +73,86 @@ TARGET_CPU_NAME = "${@oe.utils.conditional('TARGET_ARCH', 'arm', 'armv7-a', '${T
 
 BUILD_MODE = "${@['release', 'debug'][d.getVar('DEBUG_BUILD') == '1']}"
 
+# Parts of the Swift toolchain and runtime build systems hard-code usr/lib.
+# That only needs bridging when ${libdir} is somewhere else, e.g. usr/lib64 on a
+# 64-bit multilib tune (MACHINE with conf/multilib.conf). Keying on this rather
+# than on MULTILIBS covers every multilib layout, and stays false inside lib32-*
+# variants, where libdir == nonarch_libdir == /usr/lib.
+SWIFT_LIBDIR_RELOCATE = "${@'true' if d.getVar('libdir') != d.getVar('nonarch_libdir') else 'false'}"
+
+swift_multilib_prepare_sysroot() {
+    if [ "${SWIFT_LIBDIR_RELOCATE}" != "true" ]; then
+        return
+    fi
+
+    # Swift/CMake hard-code usr/lib/swift, but the staged runtime lives in
+    # ${libdir}/swift (usr/${baselib}/swift). Bridge the two in the recipe
+    # sysroot. This must be safe to re-run without a fresh sysroot, so never
+    # delete anything that isn't our own symlink.
+    sysroot_libdir="${STAGING_DIR_TARGET}${libdir}"
+    sysroot_nonarch="${STAGING_DIR_TARGET}${nonarch_libdir}"
+
+    if [ -L "${sysroot_nonarch}" ]; then
+        # usr/lib is already an alias for ${libdir} (from an earlier run); any
+        # usr/lib/swift path resolves to the real runtime, and touching it
+        # would follow the link into ${libdir}/swift itself.
+        return
+    fi
+
+    if [ ! -e "${sysroot_nonarch}" ]; then
+        ln -s "${baselib}" "${sysroot_nonarch}"
+        return
+    fi
+
+    # usr/lib is a real directory (other recipes stage arch-independent files
+    # there), so link just the swift subtree across, but only if usr/lib/swift
+    # is absent or is a symlink we made earlier.
+    lib_swift="${sysroot_nonarch}/swift"
+    if [ -d "${sysroot_libdir}/swift" ]; then
+        if [ -L "${lib_swift}" ] || [ ! -e "${lib_swift}" ]; then
+            ln -sfn "../${baselib}/swift" "${lib_swift}"
+        else
+            bbwarn "${lib_swift} is a real directory; not replacing it with a link to ${libdir}/swift"
+        fi
+    fi
+}
+
+swift_multilib_install_fixup() {
+    if [ "${SWIFT_LIBDIR_RELOCATE}" != "true" ]; then
+        return
+    fi
+
+    src="${D}${nonarch_libdir}"
+    dst="${D}${libdir}"
+    if [ ! -d "${src}" ] || [ -L "${src}" ]; then
+        return
+    fi
+
+    # The Swift runtime CMake projects install their libraries and modules
+    # under a hard-coded usr/lib. Move only those Swift-owned paths into
+    # ${libdir} so FILES:${PN} matches; anything else in usr/lib (systemd units,
+    # udev rules, tmpfiles.d, ...) belongs in ${nonarch_libdir} and stays put.
+    #
+    # This runs as the class's do_install:append, i.e. before any recipe-level
+    # do_install:append, which can therefore rely on ${D}${libdir}/swift (e.g.
+    # libdispatch moving its headers out to ${includedir}).
+    install -d "${dst}"
+    for sub in swift swift_static; do
+        if [ -d "${src}/${sub}" ]; then
+            install -d "${dst}/${sub}"
+            cp -a "${src}/${sub}/." "${dst}/${sub}/"
+            rm -rf "${src}/${sub}"
+        fi
+    done
+    for f in "${src}"/lib*.so* "${src}"/lib*.a; do
+        if [ -e "${f}" ] || [ -L "${f}" ]; then
+            mv -f "${f}" "${dst}/"
+        fi
+    done
+
+    rmdir --ignore-fail-on-non-empty "${src}"
+}
+
 # Under libc++, swiftc's Clang importer needs Clang's builtin headers (stddef.h
 # etc.) reachable so libc++'s <stddef.h> #include_next chain resolves. swiftc
 # passes -resource-dir=<swift-resource-dir> to Clang, which then looks for
@@ -82,7 +162,7 @@ BUILD_MODE = "${@['release', 'debug'][d.getVar('DEBUG_BUILD') == '1']}"
 do_fix_swift_clang_resource_dir() {
     if [ "${SWIFT_CXX_RUNTIME}" = "llvm" ]; then
         install -d ${STAGING_DIR_TARGET}${libdir}/swift
-        ln -sfn ${STAGING_DIR_NATIVE}/usr/lib/clang/${SWIFT_CLANG_VERSION} \
+        ln -sfn ${STAGING_DIR_NATIVE}${libdir_native}/clang/${SWIFT_CLANG_VERSION} \
                 ${STAGING_DIR_TARGET}${libdir}/swift/clang
     fi
 }
