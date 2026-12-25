@@ -7,8 +7,8 @@
 # swift.org only publishes x86_64 and aarch64 host bundles.
 def swift_bundle_checksum(d, arch):
     sha256 = {
-        "x86_64":  "26ff8b0835c260ad161bdb9f8cd4aab3e50682a2d67666fac6a24003737901d1",
-        "aarch64": "49b07ec01f262f6f981cb8efd24dfa2fdb972746cdfa4edb8ebd9d4e4ec4b780",
+        "x86_64":  "aebe507508ac733fc7d21407eff59ae5f824e4e74d6caadf7b2cc38330ab4136",
+        "aarch64": "ecfc278fde9d49fc52aa74a39dd5caf591994f31804d1dd9f0b44d212d9c81b4",
     }
     if arch not in sha256:
         bb.fatal('swift.org bundle: no checksum for arch {}'.format(arch))
